@@ -192,5 +192,5 @@ ifconfig awdl0 2>&1
 
 - **Display blanking on sleep**: `Radeonized v0.1.1` (`RBAMDFramebuffer.cpp` `setAttributeForConnection()`) acknowledges `kConnectionPower` without cutting panel power. Wait for an upstream Radeonized update rather than blind register writes.
 - **S0ix / Lid deep sleep**: This laptop uses AMD Modern Standby (S0ix), which macOS x86_64 does not support natively; `AppleClamshellCausesSleep` and `HID Activity` wakes are downstream of S0ix + framebuffer power-state limitations.
-- **HDMI / USB-C DP external displays**: HDMI is wired to the disabled NVIDIA RTX 2050; USB-C DP PHY bring-up is not yet supported in Radeonized `v0.1.1`.
+- **HDMI / USB-C DP external displays**: HDMI is wired to the NVIDIA RTX 2050 (powered off by default via `SSDT-dGPU-Off.aml` for battery life; testing experimental NVIDIA Metal / HDMI via `nullmoth/nvidia-macos-driver` requires disabling `SSDT-dGPU-Off.aml`); USB-C DP PHY bring-up is not yet supported in Radeonized `v0.1.1`.
 - **AirDrop / Continuity over Bluetooth**: Disabled in `THIRD_PARTY_DONGLE` Bluetooth mode. Re-enabling Continuity would require a working `AirportMtkBt` + `bluetoothd` internal-controller fix on Tahoe (currently blocked by the `bluetoothd` watchdog loop on `MacBookPro16,2`).

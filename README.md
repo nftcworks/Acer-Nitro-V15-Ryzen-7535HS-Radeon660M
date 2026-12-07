@@ -56,7 +56,7 @@ OpenCore 1.0.8 EFI configuration for the **Acer Nitro V 15 (ANV15-41-R2M0)** run
 
 ## Known Limitations and Non-Working Features
 
-- [ ] **NVIDIA GeForce RTX 2050**: Unsupported in macOS; disabled via ACPI under macOS only.
+- [ ] **NVIDIA GeForce RTX 2050 (Disabled by Default)**: Intentionally powered off on macOS via `SSDT-dGPU-Off.aml` to save battery and reduce heat while using the Radeon 660M iGPU. Experimental NVIDIA Metal support is available via [NullMoth (`nullmoth/nvidia-macos-driver`)](https://github.com/nullmoth/nvidia-macos-driver) if you disable `SSDT-dGPU-Off.aml` (untested in this EFI).
 - [ ] **HDMI Out and USB-C DisplayPort Alt Mode**: HDMI is wired to the disabled NVIDIA dGPU; USB-C DisplayPort PHY bring-up is not yet supported in Radeonized `v0.1.1`.
 - [ ] **Apple Continuity over Bluetooth (AirDrop, Handoff, Universal Clipboard)**: Bluetooth runs in third-party dongle mode (`THIRD_PARTY_DONGLE`) for stability and audio support, which disables Bluetooth-based Continuity features on macOS. Unused `awdl0` beaconing is disabled via `-mtknoawdl` to save Wi-Fi power.
 - [ ] **Display Blanking, Lid Sleep, and Deep Sleep (S3/S0ix)**:
@@ -257,7 +257,7 @@ Yes. Older Hackintosh guides state that Ryzen 6000/7000 Rembrandt RDNA 2 integra
 This is expected behavior in Radeonized `v0.1.1`. Both the Radeon 660M and Radeon 680M share the Rembrandt `1002:1681` PCI device ID, and Radeonized reports the GPU name as `AMD Radeon 680M` with Metal 3 enabled.
 
 ### Does the NVIDIA GeForce RTX 2050 work in macOS?
-No. Modern NVIDIA GPUs are unsupported in macOS. This EFI includes `SSDT-dGPU-Off.aml` (verified against Acer Nitro V 15 OEM ACPI `SSD9`), which calls `\_SB.PCI0.GPP0.PG00._OFF ()` under macOS only to physically cut power (`PWEN = 0`) to the RTX 2050, saving battery life and reducing fan noise. Windows is completely unaffected.
+It is **disabled by default in this EFI**, but modern NVIDIA GPUs (including Ampere/RTX 2050) can run on macOS experimentally using **[NullMoth (`nullmoth/nvidia-macos-driver`)](https://github.com/nullmoth/nvidia-macos-driver)**. In this build, `SSDT-dGPU-Off.aml` (verified against Acer Nitro V 15 OEM ACPI `SSD9`) calls `\_SB.PCI0.GPP0.PG00._OFF ()` under macOS only to physically cut power (`PWEN = 0`) to the RTX 2050 — maximizing laptop battery life and keeping fans quiet while the Radeon 660M iGPU drives the internal display. If you want to test NullMoth (for example, to use the RTX 2050 or dGPU-wired HDMI), simply set `SSDT-dGPU-Off.aml` to `Enabled = false` in `EFI/OC/config.plist` (`ACPI -> Add`). Windows is always unaffected.
 
 ### Do MediaTek MT7921 Wi-Fi 6 and Bluetooth work?
 Yes. Native Wi-Fi 6 works via `AirportMtkWlan 2.4.3`, and Bluetooth audio (headphones, speakers, AirPods), passkeys, and pairing work via `flxxxxddd/SimpleMtkBtFw 1.1.0` + `SimpleMtkBtPatcher 1.1.0` + `BlueToolFixup 2.7.2` + `XhciNudge 1.0.0`. Because Bluetooth runs in third-party dongle mode (`THIRD_PARTY_DONGLE`) for stability, Bluetooth-based Apple Continuity features (AirDrop, Handoff) are disabled.
