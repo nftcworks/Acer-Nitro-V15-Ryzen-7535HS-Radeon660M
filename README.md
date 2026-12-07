@@ -248,6 +248,32 @@ If you use an AI coding assistant to customize, rebuild, or troubleshoot this EF
 
 ---
 
+## Frequently Asked Questions (FAQ)
+
+### Does AMD Radeon 660M (Rembrandt / RDNA 2) have hardware GPU acceleration on macOS?
+Yes. Older Hackintosh guides state that Ryzen 6000/7000 Rembrandt RDNA 2 integrated GPUs (Radeon 660M / 680M, PCI ID `1002:1681`) have no macOS acceleration. That is no longer true: using **[Radeonized v0.1.1](https://github.com/FranciumOS-org/Radeonized)** (`RembrandtGPU.kext` in OpenCore + `RBAMDFramebuffer.kext` in `/Library/Extensions/`), the Radeon 660M runs with full **Metal 3** hardware acceleration, GPU-accelerated macOS compositor, OpenGL support, native 144 Hz / 60 Hz refresh rates, and working brightness control on macOS Sequoia and macOS Tahoe 26.7.3.
+
+### Why does System Information show "AMD Radeon 680M" on a Radeon 660M laptop?
+This is expected behavior in Radeonized `v0.1.1`. Both the Radeon 660M and Radeon 680M share the Rembrandt `1002:1681` PCI device ID, and Radeonized reports the GPU name as `AMD Radeon 680M` with Metal 3 enabled.
+
+### Does the NVIDIA GeForce RTX 2050 work in macOS?
+No. Modern NVIDIA GPUs are unsupported in macOS. This EFI includes `SSDT-dGPU-Off.aml` (verified against Acer Nitro V 15 OEM ACPI `SSD9`), which calls `\_SB.PCI0.GPP0.PG00._OFF ()` under macOS only to physically cut power (`PWEN = 0`) to the RTX 2050, saving battery life and reducing fan noise. Windows is completely unaffected.
+
+### Do MediaTek MT7921 Wi-Fi 6 and Bluetooth work?
+Yes. Native Wi-Fi 6 works via `AirportMtkWlan 2.4.3`, and Bluetooth audio (headphones, speakers, AirPods), passkeys, and pairing work via `flxxxxddd/SimpleMtkBtFw 1.1.0` + `SimpleMtkBtPatcher 1.1.0` + `BlueToolFixup 2.7.2` + `XhciNudge 1.0.0`. Because Bluetooth runs in third-party dongle mode (`THIRD_PARTY_DONGLE`) for stability, Bluetooth-based Apple Continuity features (AirDrop, Handoff) are disabled.
+
+### Can I use this EFI on another AMD Ryzen 5 7535HS / Ryzen 7 7735HS / 6800H laptop?
+You can use it as a reference, but you should adjust machine-specific items first:
+- Generate your own `MacBookPro16,2` SMBIOS (`SystemSerialNumber`, `MLB`, `SystemUUID`, `ROM`).
+- For 8-core CPUs (such as Ryzen 7 6800H / 7735HS), change the core-count byte in the AMD Vanilla `cpuid_cores_per_package` patches from `06` to `08` and set `ProcessorType = 3841`.
+- Map your own USB ports with `USBToolBox` (`UTBMap.kext`) and verify your laptop's dGPU ACPI `_OFF` path before enabling `SSDT-dGPU-Off.aml`.
+- Run the **Radeonize** app on your laptop so it extracts your machine's VBIOS and installs `/Library/Extensions/RBAMDFramebuffer.kext`.
+
+### Does macOS virtualization (Docker Desktop / Parallels) work on AMD Ryzen?
+No. Apple's `Hypervisor.framework` does not support AMD CPUs on Hackintosh systems. Use Windows, Linux, or a non-Hypervisor.framework VM solution if you need virtualization.
+
+---
+
 ## Credits
 
 - [Acidanthera](https://github.com/acidanthera) for OpenCore, Lilu, VirtualSMC, NVMeFix, RestrictEvents, BrightnessKeys, and BlueToolFixup
