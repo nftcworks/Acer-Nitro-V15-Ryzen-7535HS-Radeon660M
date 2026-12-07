@@ -1,49 +1,219 @@
-# Acer Nitro V15 (ANV15-41-R2M0) Hackintosh
+# Acer Nitro V 15 (ANV15-41-R2M0) Hackintosh EFI
 
-![macOS Ventura5](assets/ventura.jpg)
+OpenCore 1.0.8 EFI configuration for the **Acer Nitro V 15 (ANV15-41-R2M0)** running **macOS Tahoe 26.7.3 (Build 25G342, Darwin 25.6.0)** with full AMD Radeon 660M Metal 3 graphics acceleration, native MediaTek MT7921 Wi-Fi 6, working MediaTek Bluetooth audio and pairing, battery percentage readout, internal audio, I2C touchpad, and NVIDIA RTX 2050 power-off.
+
+![macOS Tahoe 26.7.3 on Acer Nitro V 15](assets/tahoe.jpg)
+
+---
 
 ## System Specifications
 
-| Component | Specification | Status in macOS |
+| Component | Hardware | Status in macOS Tahoe 26.7.3 |
 | :--- | :--- | :--- |
-| **Model** | Acer Nitro V15 (ANV15-41-R2M0) | Supported |
-| **CPU** | AMD Ryzen 5 7535HS | Supported |
-| **iGPU** | AMD Radeon 660M |**Unsupported** (no GPU acceleration) |
-| **dGPU** | NVIDIA GeForce RTX 2050 | **Unsupported** (Disabled via boot-args/SSDT) |
-| **RAM** | 16GB DDR5 | Supported |
-| **Storage** | 512GB PCIe NVMe SSD | Supported |
-| **Display** | 15.6" FHD (1920x1080) @ 144Hz | Supported |
-| **Network** | Ethernet | Supported |
+| **Laptop Model** | Acer Nitro V 15 (`ANV15-41-R2M0`) | Supported |
+| **Bootloader** | OpenCore `1.0.8` | Configured (`MacBookPro16,2` SMBIOS) |
+| **CPU** | AMD Ryzen 5 7535HS (6C/12T, Zen 3+ Rembrandt) | Working (27 AMD Tahoe kernel patches, `RestrictEvents` brand string) |
+| **iGPU** | AMD Radeon 660M (`1002:1681`, RDNA 2) | Working with Metal 3 via Radeonized `v0.1.1` (requires `RBAMDFramebuffer.kext` in `/Library/Extensions`) |
+| **dGPU** | NVIDIA GeForce RTX 2050 (`10DE:25AD` + Audio `10DE:2291`) | Powered off on macOS via `SSDT-dGPU-Off.aml` (`\_SB.PCI0.GPP0.PG00._OFF`); unaffected in Windows |
+| **RAM** | 16 GB DDR5-4800 | Working |
+| **Storage** | Dual PCIe NVMe SSDs | Working (`NVMeFix 1.1.3` APST power management) |
+| **Display** | 15.6" FHD (`1920x1080`) @ 144 Hz / 60 Hz eDP | Working (internal display, brightness slider, `BrightnessKeys 1.0.3`) |
+| **Audio** | Realtek ALC245 | Working (`SimpleHDA 1.0.3`, `alcid=11`) |
+| **Ethernet** | Realtek RTL8111 GbE | Working (`RealtekRTL8111 3.0.0`) |
+| **Wi-Fi** | MediaTek MT7921 (`PCI 14C3:7961`) | Working (`AirportMtkWlan 2.4.3`, native Wi-Fi 6) |
+| **Bluetooth** | MediaTek MT7921 (`USB 13D3:3606`) | Working (`flxxxxddd/SimpleMtkBtFw 1.1.0` + `SimpleMtkBtPatcher 1.1.0` + `BlueToolFixup 2.7.2`) |
+| **USB Controllers** | AMD Rembrandt xHCI (`1022:161D`, `161E`, `15D6`, `15D7`) | Working (`USBToolBox` + `UTBMap` + `XhciNudge 1.0.0` single-MSI fix) |
+| **Keyboard** | Internal PS/2 Keyboard (`10251758`) | Working (`VoodooPS2Controller 2.3.7` patched for `10251758`, `ps2kbdonly=1`) |
+| **Touchpad** | PixArt I2C Touchpad (`PIXA3848` on `AMDI0010`) | Working with multi-touch gestures (`VoodooI2C 2.9.1` + `VoodooI2CHID 1.0`) |
+| **Battery** | Acer EC0 (`\_SB.BAT1`) | Working percentage and charging status (`SSDT-EC.aml` laptop-safe + `ECEnabler` + `SMCBatteryManager`) |
 
-## 🛠️ What's Working
-* [x] Native Refresh Rate (144Hz)
-* [x] Audio (Internal Speakers & Headphone Jack)
-* [x] Keyboard and Trackpad (with multi-touch gestures)
-* [x] All USB Ports mapped correctly
+---
 
-## ⚠️ What's Not Working
-* [ ] NVIDIA RTX 2050 (macOS does not support modern NVIDIA GPUs)
-* [ ] HDMI Out (If routed directly through the disabled NVIDIA dGPU)
-* [ ] AMD Radeon iGPU Hardware Acceleration
-* [ ] Battery Percentage Readout
-* [ ] Wi-Fi and Bluetooth
+## Working Features
 
-## ⚙️ BIOS Settings
-Before booting the USB, ensure the following BIOS settings are configured:
-* **Secure Boot:** Disabled
-* **Fast Boot:** Disabled
-* **SATA Mode:** AHCI
-* **TPM:** Disabled (if causing boot issues)
+- [x] Full Metal 3 hardware acceleration on AMD Radeon 660M via Radeonized `v0.1.1`
+- [x] Native 1920x1080 display at 144 Hz and 60 Hz with working brightness slider and Fn brightness keys
+- [x] Native Wi-Fi 6 on MediaTek MT7921 (`AirportMtkWlan 2.4.3`)
+- [x] Bluetooth on MediaTek MT7921: pairing, passkeys, A2DP speakers/headphones, and AirPods audio (`HCI_Read_Clock` fix)
+- [x] Smooth USB input and full USB speeds on AMD single-MSI xHCI controllers (`XhciNudge 1.0.0`)
+- [x] Internal speakers and headphone jack (`SimpleHDA 1.0.3`, `alcid=11`)
+- [x] Realtek RTL8111 Gigabit Ethernet
+- [x] Internal PS/2 keyboard (`10251758`) and PixArt I2C multi-touch trackpad
+- [x] Battery percentage and power state reporting
+- [x] NVIDIA RTX 2050 hardware power-off on macOS to reduce battery drain and fan noise
+- [x] NVMe SSD low-power states (`NVMeFix 1.1.3`)
+- [x] Apple ID / iCloud (once you generate a unique `MacBookPro16,2` SMBIOS)
 
-## 🚀 Installation Notes
-1. Create a macOS installer USB using the standard method.
-2. Replace the `EFI` folder on the USB's EFI partition with the one from this repository.
-3. Boot from the USB and install macOS.
-4. Once installed, mount your internal drive's EFI partition and copy the `EFI` folder over to boot without the USB.
+## Known Limitations and Non-Working Features
 
-*Note: You must generate your own SMBIOS data (Serial Number, Board Serial, UUID, and MAC Address) using GenSMBIOS before signing into any Apple services.*
+- [ ] **NVIDIA GeForce RTX 2050**: Unsupported in macOS; disabled via ACPI under macOS only.
+- [ ] **HDMI Out and USB-C DisplayPort Alt Mode**: HDMI is wired to the disabled NVIDIA dGPU; USB-C DisplayPort PHY bring-up is not yet supported in Radeonized `v0.1.1`.
+- [ ] **Apple Continuity over Bluetooth (AirDrop, Handoff, Universal Clipboard)**: Bluetooth runs in third-party dongle mode (`THIRD_PARTY_DONGLE`) for stability and audio support, which disables Bluetooth-based Continuity features on macOS. Unused `awdl0` beaconing is disabled via `-mtknoawdl` to save Wi-Fi power.
+- [ ] **Display Blanking, Lid Sleep, and Deep Sleep (S3/S0ix)**:
+  - Radeonized `v0.1.1` `RBAMDFramebuffer` does not yet cut eDP panel power on `kConnectionPower`, so display-only sleep leaves the backlight lit.
+  - Modern AMD S0ix (Modern Standby) laptops do not support native macOS S3 deep sleep. Shut down macOS when transporting the laptop.
+- [ ] **WebGL Antialiasing Quirk (Radeonized `v0.1.1`)**: Some WebGL pages requesting `antialias: true` may render white; disable WebGL MSAA or hardware acceleration in the affected browser if encountered.
+- [ ] **Bluetooth Microphone (HFP)**: Works in CVSD mode (8 kHz) only; wideband speech (mSBC) is not supported.
 
-## 🙏 Credits
-* [Acidanthera](https://github.com/acidanthera) for OpenCore and essential kexts.
-* [ChefKissInc](https://github.com/ChefKissInc) for NootedRed.
-* [Dortania](https://dortania.github.io/OpenCore-Install-Guide/) for the comprehensive OpenCore Install Guide.
+---
+
+## ACPI Tables (`EFI/OC/ACPI`)
+
+| File | Purpose |
+| :--- | :--- |
+| `SSDT-EC.aml` | Laptop-safe EC table: keeps real `\_SB.PCI0.LPC0.EC0` enabled (required for `\_SB.BAT1` battery readout and EC queries) and injects a dummy `EC` (`ACID0001`) device for macOS. Do not replace with a desktop `SSDT-EC` that disables `EC0`. |
+| `SSDT-dGPU-Off.aml` | Calls `\_SB.PCI0.GPP0.PG00._OFF ()` under `If (_OSI ("Darwin"))` only. Cuts power (`PWEN = 0`), disables PCIe link (`LNKD = 1`), and clears `EC0.VGAF` for the NVIDIA RTX 2050 on macOS without affecting Windows. |
+| `SSDT-PLUG-ALT.aml` | Configures ACPI CPU device definitions for macOS. |
+| `SSDT-USBX.aml` | Injects Apple USB power properties (`EC-USBX`). |
+
+---
+
+## Kexts (`EFI/OC/Kexts`)
+
+| Kext | Version | Purpose |
+| :--- | :--- | :--- |
+| `Lilu.kext` | `1.7.2` | Core kernel patching framework (must load first) |
+| `RembrandtGPU.kext` | `1.0.0` | Radeonized `v0.1.1` Lilu plugin for AMD Radeon 660M/680M (pairs with `/Library/Extensions/RBAMDFramebuffer.kext`) |
+| `BrightnessKeys.kext` | `1.0.3` | Maps laptop Fn brightness keys |
+| `ECEnabler.kext` | `1.0.6` | Allows macOS to read 16-bit Embedded Controller battery fields |
+| `SimpleHDA.kext` | `1.0.3` | Audio driver for Realtek ALC245 on macOS Tahoe (requires `keepsyms=1` and `alcid=11`) |
+| `VirtualSMC.kext` | `1.3.8` | Apple SMC emulator |
+| `SMCBatteryManager.kext` | `1.3.8` | Battery status and percentage reporting |
+| `RealtekRTL8111.kext` | `3.0.0` | Realtek RTL8111 Gigabit Ethernet |
+| `RestrictEvents.kext` | `1.1.6` | Patches macOS restrictions and injects `AMD Ryzen 5 7535HS` CPU brand string |
+| `USBToolBox.kext` | `1.2.0` | USB port mapping loader |
+| `UTBMap.kext` | `1.1` | Custom Acer Nitro V 15 USB map (`XHC1`, `XHC2`, `XHC4`, with internal BT on `XHC1 -> HS03` as Type `255`) |
+| `AppleMCEReporterDisabler.kext` | `1.2` | Disables Intel-only `AppleMCEReporter` on AMD CPUs |
+| `VoodooPS2Controller.kext` | `2.3.7` | PS/2 keyboard (`VoodooPS2Keyboard` enabled, patched for Acer `10251758`; `VoodooInput`/`Mouse`/`Trackpad` disabled to avoid I2C conflict) |
+| `VoodooI2C.kext` + `VoodooI2CHID.kext` | `2.9.1` / `1.0` | PixArt `PIXA3848` I2C touchpad with gestures (`VoodooGPIO`, `VoodooI2CServices`, `VoodooInput` enabled) |
+| `AirportMtkWlan.kext` | `2.4.3` | Native MediaTek MT7921 Wi-Fi 6 driver for macOS Tahoe (requires `Kernel -> Quirks -> DisableIoMapper = true`) |
+| `XhciNudge.kext` | `1.0.0` | Fixes the AMD Rembrandt single-MSI xHCI bug (`1022:161D`/`161E`/`15D6`/`15D7`) that otherwise causes 2-second USB input lag and stalls Bluetooth firmware uploads |
+| `NVMeFix.kext` | `1.1.3` | Improves non-Apple NVMe SSD power management (APST) |
+| `BlueToolFixup.kext` | `2.7.2` | Third-party USB Bluetooth stack fix for macOS |
+| `SimpleMtkBtFw.kext` | `1.1.0` | MediaTek MT7921 Bluetooth firmware uploader (`flxxxxddd` fork, `BT_RAM_CODE_MT7961_1_2_hdr.bin`) |
+| `SimpleMtkBtPatcher.kext` | `1.1.0` | MediaTek Bluetooth HCI compatibility and AirPods/AAC-ELD audio clock patcher (`flxxxxddd` fork) |
+
+Note: `WhateverGreen.kext` is intentionally excluded because it conflicts with Radeonized (`RembrandtGPU.kext`).
+
+---
+
+## Key OpenCore Settings, Boot Arguments, and NVRAM
+
+### Active Boot Arguments (`7C436110-AB2A-4BBB-A880-FE41995C9F82`)
+
+```text
+npci=0x2000 alcid=11 -v debug=0x100 keepsyms=1 ps2kbdonly=1 xhcinudge=4 -mtknoawdl
+```
+
+| Argument | Purpose |
+| :--- | :--- |
+| `npci=0x2000` | Required PCI resource allocation flag for AMD platforms |
+| `alcid=11` | Realtek ALC245 audio layout ID for `SimpleHDA` |
+| `-v debug=0x100` | Verbose boot and halt-on-panic for troubleshooting (optional: remove both once verified for a clean Apple-logo boot) |
+| `keepsyms=1` | Required for `SimpleHDA` symbol resolution and panic readability (keep even if removing `-v`) |
+| `ps2kbdonly=1` | Keeps `VoodooPS2Controller` in keyboard-only mode so `VoodooI2C` owns the touchpad |
+| `xhcinudge=4` | Nudges AMD single-MSI xHCI controllers every 4 ms (250 Hz) to eliminate USB mouse lag and Bluetooth timeouts while keeping CPU idle wakeups low (use `xhcinudge=1` for 1000 Hz gaming mice, or `xhcinudge=0` to disable) |
+| `-mtknoawdl` | Disables unused `awdl0` Wi-Fi beaconing (saves Wi-Fi power and reduces latency when AirDrop is unused) |
+
+Warning: Do not add `msgbuf=1048576` on macOS Tahoe with this AMD configuration; it triggers an early boot reset.
+
+### Additional NVRAM Variables
+
+- **`7C436110-AB2A-4BBB-A880-FE41995C9F82`**:
+  - `csr-active-config`: `ZwoAAA==` (`0x0A67`) — required by Radeonized to load `/Library/Extensions/RBAMDFramebuffer.kext`
+  - `bluetoothExternalDongleFailed`: `AA==` (`00`) — forces macOS `bluetoothd` onto the working third-party dongle path
+  - `bluetoothInternalControllerInfo`: `AAAAAAAAAAAAAAAAAAA=` (14 zero bytes) — prevents `bluetoothd` from crashing in a 30-second watchdog loop looking for an Apple Broadcom module
+- **`4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102`**:
+  - `revcpu`: `1` (Integer)
+  - `revcpuname`: `AMD Ryzen 5 7535HS` (String) — paired with `PlatformInfo -> Generic -> ProcessorType = 1537` (6-core)
+- **Important Kernel Quirks**:
+  - `DisableIoMapper = true` (required for `AirportMtkWlan` DMA rings)
+  - `SetApfsTrimTimeout = 0` (avoids 10-30 s APFS TRIM stalls at boot)
+  - `Misc -> Boot -> LauncherOption = Full` (registers OpenCore cleanly in UEFI firmware)
+
+---
+
+## BIOS Settings
+
+Configure these settings in BIOS before booting OpenCore:
+
+- **Secure Boot**: Disabled
+- **Fast Boot**: Disabled
+- **SATA / Storage Mode**: AHCI
+- **TPM**: Disabled (if causing boot issues)
+- **UMA Frame Buffer Size (optional)**: If exposed in your BIOS, raising iGPU VRAM above the default 512 MB (for example, to 2 GB or 4 GB) improves Metal GPU performance in Radeonized.
+
+---
+
+## Installation and Setup Guide
+
+### 1. Generate Your Own SMBIOS (Required)
+
+The `config.plist` in this repository has sanitized placeholder values under `PlatformInfo -> Generic` (`CHANGE_ME_GENSMBIOS`). Before booting or signing into Apple services:
+
+1. Run [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) or OpenCore's `macserial` and generate a **`MacBookPro16,2`** SMBIOS.
+2. Fill in `SystemSerialNumber`, `MLB`, `SystemUUID`, and a 6-byte `ROM` in `EFI/OC/config.plist`.
+3. Validate `EFI/OC/config.plist` with OpenCore 1.0.8 `ocvalidate`.
+
+### 2. Install macOS Tahoe
+
+1. Create a macOS Tahoe installer USB using the standard Dortania OpenCore method.
+2. Copy the `EFI` folder from this repository to the USB's EFI partition.
+3. Boot from the USB via OpenCore and install macOS.
+4. Once installed, copy the `EFI` folder to your internal drive's active EFI System Partition (`EFI/OC` and `EFI/BOOT`).
+
+### 3. Complete Radeonized Graphics Acceleration Setup
+
+`EFI/OC/Kexts/RembrandtGPU.kext` is only one half of Radeonized. To get full Metal 3 acceleration, native brightness control, and 144 Hz display support:
+
+1. Download the latest release from [FranciumOS-org/Radeonized](https://github.com/FranciumOS-org/Radeonized).
+2. Run the **Radeonize** macOS app (or install `RBAMDFramebuffer.kext` into `/Library/Extensions/` and rebuild the Auxiliary Kernel Collection as documented in the Radeonized README).
+3. Ensure `WhateverGreen.kext` stays disabled/removed and `csr-active-config` remains `0x0A67` (`ZwoAAA==`).
+
+Note: Because `RembrandtGPU.kext` embeds a machine-specific VBIOS extracted from ACPI, running the Radeonize app on your own laptop is recommended if you have a different BIOS version or sub-model.
+
+### 4. Windows Dual-Boot Recommendations
+
+If dual-booting with Windows on the same machine:
+
+- **Disable Windows Fast Startup**: Fast Startup leaves hardware initialized in hibernation state and can cause macOS to hang at `EXITBS:START` after shutting down Windows. Disable it in Control Panel Power Options or in Administrator PowerShell:
+  ```powershell
+  Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name HiberbootEnabled -Value 0
+  ```
+- **Fix Windows/macOS Clock Offset**: Configure Windows to use UTC hardware clock:
+  ```powershell
+  Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\TimeZoneInformation' -Name RealTimeIsUniversal -Type DWord -Value 1
+  ```
+- **Avoid Resetting NVRAM on Acer InsydeH2O Firmware**: Running `Reset NVRAM` from OpenCore can wipe custom UEFI boot entries on this laptop (causing it to boot straight to Windows until OpenCore is re-registered via `bcdedit`). OpenCore's `NVRAM -> Delete` list already refreshes required keys automatically on every boot.
+- **MediaTek Bluetooth Cold-Boot Tip**: If Bluetooth fails to appear after a warm reboot from Windows, perform a full Shut Down, unplug power for 30 seconds, and cold-boot into macOS.
+
+---
+
+## Optional Optimizations (macOS)
+
+These tweaks are completely optional. Apply any of them after installing macOS if you want longer battery life or a cleaner boot:
+
+- **Battery and Background Wakeup Tuning (`pmset`)**: Run in macOS Terminal to disable unnecessary background wakeups and enable Low Power Mode on battery:
+  ```sh
+  sudo pmset -a hibernatemode 0 standby 0 autopoweroff 0 powernap 0 proximitywake 0 tcpkeepalive 0 womp 0
+  sudo pmset -b lowpowermode 1
+  ```
+- **Lower Refresh Rate on Battery**: In **System Settings -> Displays**, switch from **144 Hz** to **60 Hz** when unplugged to save display and GPU power.
+- **Reduce Transparency**: In **System Settings -> Accessibility -> Display**, enable **Reduce Transparency** to reduce macOS Tahoe glass/blur GPU overhead.
+- **Clean Apple-Logo Boot**: Once your build is verified, remove `-v` and `debug=0x100` from `boot-args` (keep `keepsyms=1` for `SimpleHDA`) and set `Misc -> Debug -> Target = 0`.
+
+---
+
+## Credits
+
+- [Acidanthera](https://github.com/acidanthera) for OpenCore, Lilu, VirtualSMC, NVMeFix, RestrictEvents, BrightnessKeys, and BlueToolFixup
+- [AMD-OSX](https://github.com/AMD-OSX/AMD_Vanilla) for AMD Vanilla macOS kernel patches
+- [FranciumOS-org / Radeonized](https://github.com/FranciumOS-org/Radeonized) for AMD Rembrandt (Radeon 660M/680M) Metal 3 graphics and framebuffer drivers
+- [Arxusion / AirportMtkWlan](https://github.com/Arxusion/AirportMtkWlan) for native MediaTek MT7921 Wi-Fi 6 on macOS Tahoe
+- [flxxxxddd / SimpleMtkBtFw](https://github.com/flxxxxddd/SimpleMtkBtFw) and [laobamac / SimpleMtkBtFw](https://github.com/laobamac/SimpleMtkBtFw) for MediaTek MT7921 Bluetooth firmware and AirPods/HCI patches
+- [MonkaKokosowa / XhciNudge](https://github.com/MonkaKokosowa/XhciNudge) for fixing the AMD Rembrandt single-MSI xHCI interrupt bug
+- [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) and [Acidanthera VoodooPS2](https://github.com/acidanthera/VoodooPS2) for touchpad and keyboard support
+- [USBToolBox](https://github.com/USBToolBox/kext) for USB port mapping
+- [1Revenger1 / ECEnabler](https://github.com/1Revenger1/ECEnabler) for Embedded Controller battery field support
+- [Mieze / RTL8111_driver_for_OS_X](https://github.com/Mieze/RTL8111_driver_for_OS_X) for Realtek Ethernet support
+- [Dortania](https://dortania.github.io/OpenCore-Install-Guide/) for the OpenCore Install Guide
