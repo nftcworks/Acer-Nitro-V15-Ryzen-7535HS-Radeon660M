@@ -1,8 +1,18 @@
-# Acer Nitro V 15 (ANV15-41-R2M0) Hackintosh EFI
+# Acer Nitro V 15 (ANV15-41-R2M0) Hackintosh EFI — Full AMD Radeon 660M iGPU Acceleration
 
-OpenCore 1.0.8 EFI configuration for the **Acer Nitro V 15 (ANV15-41-R2M0)** running **macOS Tahoe 26.7.3 (Build 25G342, Darwin 25.6.0)** with full AMD Radeon 660M Metal 3 graphics acceleration, native MediaTek MT7921 Wi-Fi 6, working MediaTek Bluetooth audio and pairing, battery percentage readout, internal audio, I2C touchpad, and NVIDIA RTX 2050 power-off.
+![macOS](https://img.shields.io/badge/macOS-Tahoe%2026.7.3-0B0D12?style=flat-square)
+![OpenCore](https://img.shields.io/badge/OpenCore-1.0.8-7C5CFF?style=flat-square)
+![iGPU](https://img.shields.io/badge/Radeon%20660M%20iGPU-Metal%203%20Acceleration%20Working-16A34A?style=flat-square)
+![Display](https://img.shields.io/badge/Display-1080p%20144Hz%20%2B%20Brightness-2563EB?style=flat-square)
+![Wireless](https://img.shields.io/badge/MT7921-Wi--Fi%206%20%2B%20Bluetooth%20Working-0D9488?style=flat-square)
 
-![macOS Tahoe 26.7.3 on Acer Nitro V 15](assets/tahoe.jpg)
+> [!IMPORTANT]
+> **AMD Radeon 660M (Rembrandt / RDNA 2) iGPU Hardware Acceleration WORKS on macOS Tahoe 26.7.3.**
+> Powered by **[Radeonized v0.1.1](https://github.com/FranciumOS-org/Radeonized)** (`RembrandtGPU.kext` + `/Library/Extensions/RBAMDFramebuffer.kext`), this build delivers full **Metal 3** hardware acceleration, GPU-accelerated macOS compositor and OpenGL, native **1920x1080 @ 144 Hz / 60 Hz** internal display output, and working brightness control — no software VESA fallback.
+
+OpenCore 1.0.8 EFI configuration for the **Acer Nitro V 15 (ANV15-41-R2M0)** running **macOS Tahoe 26.7.3 (Build 25G342, Darwin 25.6.0)** with **full AMD Radeon 660M Metal 3 iGPU acceleration**, native MediaTek MT7921 Wi-Fi 6, working MediaTek Bluetooth audio and pairing, battery percentage readout, internal audio, I2C touchpad, and NVIDIA RTX 2050 hardware power-off.
+
+![macOS Tahoe 26.7.3 with AMD Radeon 660M Metal 3 iGPU Acceleration on Acer Nitro V 15](assets/tahoe.jpg)
 
 ---
 
