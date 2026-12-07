@@ -204,6 +204,40 @@ These tweaks are completely optional. Apply any of them after installing macOS i
 
 ---
 
+## Building the EFI From Scratch (Optional)
+
+If you prefer building your own EFI instead of using the prebuilt `EFI/` folder in this repository:
+
+1. **Base OpenCore Structure**:
+   - Download **OpenCore 1.0.8 (Release)** from [Acidanthera/OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) and copy `X64/EFI/BOOT` and `X64/EFI/OC` (keeping `OpenRuntime.efi`, `OpenCanopy.efi`, `ResetNvramEntry.efi`, and a Tahoe-compatible APFS/HFS+ driver such as `HfsPlus.efi`).
+   - Start `EFI/OC/config.plist` from `Docs/Sample.plist`.
+2. **Apply AMD Vanilla Tahoe Kernel Patches**:
+   - Download `patches.plist` from [AMD-OSX/AMD_Vanilla](https://github.com/AMD-OSX/AMD_Vanilla) and merge its 27 `Kernel -> Patch` entries into `config.plist`.
+   - Set the 6-core count (`06` hex) in the `algrey - Force cpuid_cores_per_package` patches for the Ryzen 5 7535HS.
+3. **Compile and Add ACPI Tables (`EFI/OC/ACPI`)**:
+   - Compile the laptop-safe `SSDT-EC.aml` (keeps `\_SB.PCI0.LPC0.EC0` enabled and adds dummy `ACID0001` device) and `SSDT-dGPU-Off.aml` (calls `\_SB.PCI0.GPP0.PG00._OFF ()` under `_OSI ("Darwin")` only) using ACPICA `iasl`. Full ASL source for both tables is included in [AI-GUIDE.md](AI-GUIDE.md).
+   - Add `SSDT-USBX.aml` and `SSDT-PLUG-ALT.aml` (or generate via SSDTTime from your live DSDT).
+4. **Map USB Ports in Windows**:
+   - Run [USBToolBox](https://github.com/USBToolBox/tool) on Windows to generate `UTBMap.kext` for your laptop. Ensure the MediaTek Bluetooth port (`XHC1 -> HS03`, `13D3:3606`) is mapped as **Internal (`255`)**.
+5. **Download and Place Kexts (`EFI/OC/Kexts`)**:
+   - Gather every kext listed in the **Kexts** table above in the exact load order documented in [AI-GUIDE.md](AI-GUIDE.md) (do not include `WhateverGreen.kext` or `AppleALC.kext`).
+   - Patch `VoodooPS2Controller.kext/Contents/Info.plist` for Acer keyboard ID `10251758`, disable its bundled `VoodooInput`/`VoodooPS2Mouse`/`VoodooPS2Trackpad` plugins in `config.plist`, and enable `VoodooI2C`'s bundled `VoodooGPIO`, `VoodooI2CServices`, and `VoodooInput`.
+6. **Configure Quirks, NVRAM, and SMBIOS**:
+   - Set `Kernel -> Quirks -> DisableIoMapper = true`, `SetApfsTrimTimeout = 0`, `Misc -> Boot -> LauncherOption = Full`, and `PlatformInfo -> Generic -> ProcessorType = 1537`.
+   - Add the `boot-args`, `csr-active-config` (`ZwoAAA==`), Bluetooth dongle NVRAM keys (`bluetoothExternalDongleFailed`, `bluetoothInternalControllerInfo`), and `RestrictEvents` CPU name keys (`revcpu`, `revcpuname`) listed in the **Key OpenCore Settings** section above (plus matching `NVRAM -> Delete` entries).
+   - Generate a unique `MacBookPro16,2` SMBIOS using `GenSMBIOS` / `macserial`.
+7. **Validate Before Booting**:
+   - Run OpenCore 1.0.8 `ocvalidate EFI/OC/config.plist` and confirm `0 issues` before copying to a USB drive or internal EFI partition.
+   - After installing macOS Tahoe, run the **Radeonize** app from [FranciumOS-org/Radeonized](https://github.com/FranciumOS-org/Radeonized) to embed your laptop's VBIOS in `RembrandtGPU.kext` and install `/Library/Extensions/RBAMDFramebuffer.kext`.
+
+---
+
+## Optional AI Assistant Reference
+
+If you use an AI coding assistant to customize, rebuild, or troubleshoot this EFI on your machine, point it to **[AI-GUIDE.md](AI-GUIDE.md)**. It contains the complete hardware/ACPI/PCI/USB map, exact ASL source code for the custom SSDTs, required kext load order, critical pitfalls to avoid, and macOS verification commands.
+
+---
+
 ## Credits
 
 - [Acidanthera](https://github.com/acidanthera) for OpenCore, Lilu, VirtualSMC, NVMeFix, RestrictEvents, BrightnessKeys, and BlueToolFixup
