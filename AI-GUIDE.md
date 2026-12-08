@@ -9,8 +9,8 @@ This file is an optional, machine-friendly technical specification and troublesh
 | Subsystem | Exact Hardware / Identifier | ACPI / Bus Path | macOS Driver / Handling |
 | :--- | :--- | :--- | :--- |
 | **CPU** | AMD Ryzen 5 7535HS (6C/12T, Zen 3+ Rembrandt) | `\_SB.PLTF.C000..C00B` | 27 AMD Vanilla Tahoe kernel patches (`CoreCount = 0x06`), `AppleMCEReporterDisabler`, `RestrictEvents` (`revcpu=1`, `ProcessorType=1537`) |
-| **iGPU** | AMD Radeon 660M (`PCI\VEN_1002&DEV_1681`, rev `0x0B`) | Internal eDP 1920x1080 @ 144 Hz / 60 Hz | Radeonized `v0.1.1`: `RembrandtGPU.kext` (OpenCore) + `/Library/Extensions/RBAMDFramebuffer.kext` (AuxKC, SIP `0x0A67`) |
-| **dGPU** | NVIDIA GeForce RTX 2050 (`PCI\VEN_10DE&DEV_25AD`) | `\_SB.PCI0.GPP0.PEGP` (`PCI(0101)#PCI(0000)`) | Disabled on macOS via `SSDT-dGPU-Off.aml` calling `\_SB.PCI0.GPP0.PG00._OFF ()` |
+| **iGPU** | AMD Radeon 660M (`PCI\VEN_1002&DEV_1681`, rev `0x0B`) | Internal eDP 1920x1080 @ 144 Hz / 60 Hz | Radeonized `v0.1.1`: `RembrandtGPU.kext` (OpenCore) + `/Library/Extensions/RBAMDFramebuffer.kext` (AuxKC, SIP `0x0A67`); brightness slider works (Fn keys unverified) |
+| **dGPU** | NVIDIA GeForce RTX 2050 (`PCI\VEN_10DE&DEV_25AD`) | `\_SB.PCI0.GPP0.PEGP` (`PCI(0101)#PCI(0000)`) | Disabled on default AMD EFI via `SSDT-dGPU-Off.aml` (`\_SB.PCI0.GPP0.PG00._OFF ()`); optional experimental Metal 4 via Dual-EFI (`NullMoth 2.8.1` + `PrimeBridge 0.7.1`, see Section 7) |
 | **dGPU Audio** | NVIDIA HDA (`PCI\VEN_10DE&DEV_2291`) | `\_SB.PCI0.GPP0.NHDA` (`PCI(0101)#PCI(0001)`) | Powered off with `GPP0` via `PG00._OFF ()` |
 | **Audio** | Realtek ALC245 | HDEF / AZAL | `SimpleHDA 1.0.3` (`alcid=11`, requires `keepsyms=1`) |
 | **Ethernet** | Realtek RTL8111 GbE | `GPP5.RTL8` | `RealtekRTL8111 3.0.0` |
@@ -192,7 +192,45 @@ ifconfig awdl0 2>&1
 ## 6. Known Unresolved Platform Constraints (Do Not Chase Dead Ends)
 
 - **Display blanking on sleep**: `Radeonized v0.1.1` (`RBAMDFramebuffer.cpp` `setAttributeForConnection()`) acknowledges `kConnectionPower` without cutting panel power. Wait for an upstream Radeonized update rather than blind register writes.
-- **S0ix / Lid deep sleep**: This laptop uses AMD Modern Standby (S0ix), which macOS x86_64 does not support natively; `AppleClamshellCausesSleep` and `HID Activity` wakes are downstream of S0ix + framebuffer power-state limitations.
-- **HDMI / USB-C DP external displays**: HDMI is wired to the NVIDIA RTX 2050 (powered off by default via `SSDT-dGPU-Off.aml` for battery life; testing experimental NVIDIA Metal / HDMI via `nullmoth/nvidia-macos-driver` requires disabling `SSDT-dGPU-Off.aml`); USB-C DP PHY bring-up is not yet supported in Radeonized `v0.1.1`.
+- **S0ix / Lid deep sleep**: This laptop uses AMD Modern Standby (S0ix), which macOS x86_64 does not support natively; `AppleClamshellCausesSleep` is `No` and lid close, sleep, display blanking, and reliable wake remain unresolved in both AMD and NVIDIA modes.
+- **HDMI / USB-C DP external displays (AMD mode)**: HDMI is wired to the NVIDIA RTX 2050 (powered off by default via `SSDT-dGPU-Off.aml` for battery life); USB-C DP PHY bring-up is not yet supported in Radeonized `v0.1.1`.
 - **Locked 512 MB UMA VRAM (ANV15-41 BIOS V1.52)**: Acer's InsydeH2O `V1.52` firmware reverts custom `AMD CBS` `UMA_SPECIFIED` / `2G` settings on save. Do not advise `Smokeless_UMAF` or `SREP` for VRAM changes on `V1.52`.
-- **AirDrop / Continuity over Bluetooth**: Disabled in `THIRD_PARTY_DONGLE` Bluetooth mode. Re-enabling Continuity would require a working `AirportMtkBt` + `bluetoothd` internal-controller fix on Tahoe (currently blocked by the `bluetoothd` watchdog loop on `MacBookPro16,2`).
+- **Low Power Mode UI indicator**: `pmset -g live` / `NSProcessInfo` confirms Low Power Mode (`1` on battery, `0` on AC) is active when configured, but the menu-bar battery icon stays white on AMD Hackintosh (no `X86PlatformPlugin` wattage savings verified).
+- **Built-in webcam (`ACER HD User Facing`)**: USB device is enumerated, but slow startup / freezing in Photo Booth remains unresolved.
+- **AirDrop / Continuity / iPhone Mirroring**: Disabled in `THIRD_PARTY_DONGLE` Bluetooth mode (`-mtknoawdl` disables `awdl0`); iPhone Mirroring also requires Apple Silicon or T2. Note: during a Bluetooth pairing attempt in NVIDIA mode, `bluetoothd` logged transient `SIGBUS` / APFS page-in errors before recovering and connecting a headset (`diskutil verifyVolume /` and SMART passed afterward; unresolved).
+
+---
+
+## 7. Experimental Dual-EFI NVIDIA RTX 2050 Mode (`NullMoth 2.8.1` + `PrimeBridge 0.7.1`)
+
+Verified on **macOS Tahoe 26.7.3** using a second OpenCore EFI partition (booted via `F12`) sharing the same macOS volume and `AuxiliaryKernelExtensions.kc`. **Daily recommendation remains AMD 660M mode** for built-in screen brightness control and lower thermals.
+
+### Dual-EFI Split
+- **Primary EFI (Default — AMD 660M Mode):**
+  - `SSDT-dGPU-Off.aml = true`, `RembrandtGPU.kext = true`, AMD Vanilla `Fix PAT` patches `= true`, `boot-args` includes `-nvoff -primeoff`.
+- **Secondary EFI (`F12` — NVIDIA RTX 2050 Mode):**
+  - `SSDT-dGPU-Off.aml = false` (RTX 2050 powered on), `RembrandtGPU.kext = false`, `AMFIPass.kext` (`1.4.1`) added after `Lilu.kext`.
+  - AMD Vanilla `Fix PAT` patches (`_mtrr_update_action`) **disabled** (required by PrimeBridge so write-combined GOP framebuffer copies avoid 20x slowdown; `PA6 WC` verified).
+  - `Misc -> Boot -> LauncherOption = Disabled` (never overwrite primary default UEFI boot entry) and `Misc -> Security -> Vault = Optional`.
+  - `PrimeBridge.kext` installed in the secondary EFI `EFI/OC/Kexts/` ONLY.
+  - `boot-args` includes: `-rbgpuoff nvfb=1 nvaccel=1 nvfbheads=4 nvfbforce=1 nvcursor=0 -nvrmnoflip -nvkmsnosmooth amfi_get_out_of_my_way=0x1 amfi=0x80 ipc_control_port_options=0`.
+
+### Verified Results (`NullMoth 2.8.1` + `PrimeBridge 0.7.1` dev `c139af5`)
+- **Active Drivers / AuxKC:** Shared `AuxiliaryKernelExtensions.kc` must include `com.rembrandtgpu.fb` (`0.1.0`) alongside `com.nullmoth.NVRM`, `NVAccel`, `NVRMFB`, and `NVRMAGDC` (`2.8.1`) so switching between EFIs does not break AMD mode.
+- **Renderer / Display:** `NVIDIA GeForce RTX 2050`, **4 GB VRAM**, **Metal 4**, `PrimeMode = direct-copy-engine`, `1920x1080 @ 71.89 Hz` (from `143.78 Hz` physical panel timing).
+- **Flicker Mitigation:** Installing the upstream PrimeBridge frame-copy flicker fix (`c241ca6`) and `c139af5` snapshot (`3dde18b` timing fix + `NVRM_EVENT_WAIT=1` in `/Library/GPUBundles/nvmtl/nvrm610.conf`) mostly resolved earlier severe black flicker under animations (sustained video playback and external HDMI remain unverified).
+
+### Known NVIDIA Mode Limits & Pitfalls
+- **No Brightness Control:** Synthetic display registers as `AppleDisplay` (no `AppleBacklightDisplay`) because the panel stays physically wired to the AMD iGPU.
+- **High Thermals / Fans:** Live `NVAccel` telemetry under desktop load measured **78-79 C** RTX core temp at 19-23% GPU utilization; use AMD mode for everyday laptop use, or test RTX mode with an external HDMI monitor plugged in before boot (native HDMI output, avoids synthetic forcing).
+- **Audio Output Selection:** NullMoth `2.8.1` installs `NMXAudio.kext` (`1.0.0`) alongside `SimpleHDA` (`1.0.3`); verify **System Settings -> Sound -> Output** uses **Realtek ALC245 (Internal Analog Speaker)** if macOS defaults to `ATI R6xx (HDMI)`.
+- **EFI Partition Targeting:** `diskNsM` numbers can shift across boots on dual-SSD laptops; always match the secondary NVIDIA EFI by partition UUID and confirm `-rbgpuoff` + `nvfb=1` in `config.plist` before editing.
+
+### NVIDIA Mode Verification Commands
+```sh
+/usr/bin/python3 -I /Library/PrimeBridge/primebridge.py doctor --report
+system_profiler SPDisplaysDataType SPAudioDataType
+sysctl debug.nvaccel_iop_ok debug.nvaccel_surface_gpu_timeouts debug.nvaccel_iop_copy_skip
+ioreg -r -c NVAccel -d 1 -l -w0 | grep -Eo '"(Temperature\(C\)|GPU Core Utilization %)"=[0-9]+'
+kmutil inspect -a x86_64 -A /Library/KernelCollections/AuxiliaryKernelExtensions.kc | grep -E 'rembrandtgpu|NVRM|NVAccel|NMXAudio'
+```
