@@ -112,7 +112,7 @@ Note: `WhateverGreen.kext` is intentionally excluded because it conflicts with R
 ### Active Boot Arguments (`7C436110-AB2A-4BBB-A880-FE41995C9F82`)
 
 ```text
-npci=0x2000 alcid=11 -v debug=0x100 keepsyms=1 ps2kbdonly=1 xhcinudge=4 -mtknoawdl
+npci=0x2000 alcid=11 -v debug=0x100 keepsyms=1 ps2kbdonly=1 -mtknoawdl xhcinudge=1
 ```
 
 | Argument | Purpose |
@@ -122,8 +122,8 @@ npci=0x2000 alcid=11 -v debug=0x100 keepsyms=1 ps2kbdonly=1 xhcinudge=4 -mtknoaw
 | `-v debug=0x100` | Verbose boot and halt-on-panic for troubleshooting (optional: remove both once verified for a clean Apple-logo boot) |
 | `keepsyms=1` | Required for `SimpleHDA` symbol resolution and panic readability (keep even if removing `-v`) |
 | `ps2kbdonly=1` | Keeps `VoodooPS2Controller` in keyboard-only mode so `VoodooI2C` owns the touchpad |
-| `xhcinudge=4` | Nudges AMD single-MSI xHCI controllers every 4 ms (250 Hz) to eliminate USB mouse lag and Bluetooth timeouts while keeping CPU idle wakeups low (use `xhcinudge=1` for 1000 Hz gaming mice, or `xhcinudge=0` to disable) |
 | `-mtknoawdl` | Disables unused `awdl0` Wi-Fi beaconing (saves Wi-Fi power and reduces latency when AirDrop is unused) |
+| `xhcinudge=1` | Nudges AMD single-MSI xHCI controllers every 1 ms (1000 Hz) for smooth external mice, USB webcams, and fast Bluetooth firmware upload (use `xhcinudge=4` if you prefer slightly lower idle CPU wakeups on battery, or `xhcinudge=0` to disable) |
 
 Warning: Do not add `msgbuf=1048576` on macOS Tahoe with this AMD configuration; it triggers an early boot reset.
 
@@ -136,10 +136,12 @@ Warning: Do not add `msgbuf=1048576` on macOS Tahoe with this AMD configuration;
 - **`4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102`**:
   - `revcpu`: `1` (Integer)
   - `revcpuname`: `AMD Ryzen 5 7535HS` (String) — paired with `PlatformInfo -> Generic -> ProcessorType = 1537` (6-core)
-- **Important Kernel Quirks**:
-  - `DisableIoMapper = true` (required for `AirportMtkWlan` DMA rings)
-  - `SetApfsTrimTimeout = 0` (avoids 10-30 s APFS TRIM stalls at boot)
-  - `Misc -> Boot -> LauncherOption = Full` (registers OpenCore cleanly in UEFI firmware)
+- **Important OpenCore Quirks**:
+  - `Kernel -> Quirks -> DisableIoMapper = true` (required for `AirportMtkWlan` DMA rings)
+  - `Kernel -> Quirks -> CustomSMBIOSGuid = true` + `PlatformInfo -> UpdateSMBIOSMode = Custom` (isolates `MacBookPro16,2` SMBIOS to macOS only so Windows still sees `Acer Nitro ANV15-41` and **Acer NitroSense** continues working when dual-booting through OpenCore)
+  - `Kernel -> Quirks -> SetApfsTrimTimeout = 0` (avoids 10-30 s APFS TRIM stalls at boot)
+  - `Misc -> Boot -> LauncherOption = Full` (registers OpenCore cleanly in UEFI firmware) and `HideAuxiliary = true` (clean macOS + Windows picker; press `Spacebar` to reveal Recovery/tools)
+  - `Misc -> Debug -> Target = 0` (prevents OpenCore from filling the EFI partition with `opencore-*.txt` logs)
 
 ---
 
@@ -151,7 +153,7 @@ Configure these settings in BIOS before booting OpenCore:
 - **Fast Boot**: Disabled
 - **SATA / Storage Mode**: AHCI
 - **TPM**: Disabled (if causing boot issues)
-- **UMA Frame Buffer Size (optional)**: If exposed in your BIOS, raising iGPU VRAM above the default 512 MB (for example, to 2 GB or 4 GB) improves Metal GPU performance in Radeonized.
+- **UMA Frame Buffer Size (Note for ANV15-41 BIOS V1.52)**: Acer's InsydeH2O `V1.52` firmware locks the Radeon 660M UMA carve-out to the default **512 MB** (custom `AMD CBS` values revert on save). Leave VRAM at stock 512 MB — Metal 3 acceleration runs cleanly on 512 MB.
 
 ---
 
@@ -210,7 +212,8 @@ These tweaks are completely optional. Apply any of them after installing macOS i
   ```
 - **Lower Refresh Rate on Battery**: In **System Settings -> Displays**, switch from **144 Hz** to **60 Hz** when unplugged to save display and GPU power.
 - **Reduce Transparency**: In **System Settings -> Accessibility -> Display**, enable **Reduce Transparency** to reduce macOS Tahoe glass/blur GPU overhead.
-- **Clean Apple-Logo Boot**: Once your build is verified, remove `-v` and `debug=0x100` from `boot-args` (keep `keepsyms=1` for `SimpleHDA`) and set `Misc -> Debug -> Target = 0`.
+- **Exclude Windows/NTFS Drives from Spotlight**: In **System Settings -> Spotlight -> Search Privacy**, add your Windows and NTFS data partitions to stop `mds_stores` from burning CPU/battery indexing them.
+- **Clean Apple-Logo Boot**: Once your build is verified, remove `-v` and `debug=0x100` from `boot-args` (keep `keepsyms=1` for `SimpleHDA`).
 
 ---
 

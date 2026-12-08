@@ -16,7 +16,7 @@ This file is an optional, machine-friendly technical specification and troublesh
 | **Ethernet** | Realtek RTL8111 GbE | `GPP5.RTL8` | `RealtekRTL8111 3.0.0` |
 | **Wi-Fi** | MediaTek MT7921 (`PCI\VEN_14C3&DEV_7961`) | PCIe (`DisableIoMapper=true` required) | `AirportMtkWlan 2.4.3` (Tahoe build, `-mtknoawdl`) |
 | **Bluetooth** | MediaTek MT7921 (`USB\VID_13D3&PID_3606`, `MI_00`) | `\_SB.PCI0.GP17.XHC1` -> Port `PRT3` (`HS03`, Type `255`) | `BlueToolFixup 2.7.2` + `flxxxxddd/SimpleMtkBtFw 1.1.0` + `SimpleMtkBtPatcher 1.1.0` + third-party dongle NVRAM keys |
-| **USB xHCI** | AMD Rembrandt single-MSI xHCI (`1022:161D`, `161E`, `15D6`, `15D7`) | `XHC1` (`161E`), `XHC2`, `XHC4` | `USBToolBox 1.2.0` + `UTBMap 1.1` + `XhciNudge 1.0.0` (`xhcinudge=4`) |
+| **USB xHCI** | AMD Rembrandt single-MSI xHCI (`1022:161D`, `161E`, `15D6`, `15D7`) | `XHC1` (`161E`), `XHC2`, `XHC4` | `USBToolBox 1.2.0` + `UTBMap 1.1` + `XhciNudge 1.0.0` (`xhcinudge=1`) |
 | **Keyboard** | Internal PS/2 Keyboard (`10251758`) | PS/2 | `VoodooPS2Controller 2.3.7` (`VoodooPS2Keyboard` only, `Info.plist` patched for `10251758`, `ps2kbdonly=1`) |
 | **Touchpad** | PixArt I2C Touchpad (`PIXA3848`) | `AMDI0010` I2C | `VoodooI2C 2.9.1` (`VoodooGPIO`, `VoodooI2CServices`, `VoodooInput`) + `VoodooI2CHID 1.0` |
 | **Embedded Controller** | Acer EC0 (`PNP0C09`) + Battery (`\_SB.BAT1`) + Lid (`\_SB.LID0`, `PNP0C0D`) | `\_SB.PCI0.LPC0.EC0` (all 6 DSDT mutexes `SyncLevel = 0`, battery in `SystemMemory` `ERAM`) | Laptop-safe `SSDT-EC.aml` (keeps `EC0` enabled + dummy `EC` `ACID0001`) + `ECEnabler 1.0.6` + `SMCBatteryManager 1.3.8` |
@@ -49,9 +49,10 @@ If an AI assistant edits this EFI or troubleshoots this laptop, **follow every r
    - The verified working path is `BlueToolFixup 2.7.2` + `flxxxxddd/SimpleMtkBtFw 1.1.0` + `SimpleMtkBtPatcher 1.1.0` + NVRAM `bluetoothInternalControllerInfo` (14 zero bytes) and `bluetoothExternalDongleFailed` (`00`) in both `NVRAM -> Add` and `NVRAM -> Delete` under `7C436110-AB2A-4BBB-A880-FE41995C9F82`.
 8. **Required Flags and Quirks That Must Stay Enabled:**
    - `Kernel -> Quirks -> DisableIoMapper = true` (required for `AirportMtkWlan` physical DMA rings).
+   - `Kernel -> Quirks -> CustomSMBIOSGuid = true` + `PlatformInfo -> UpdateSMBIOSMode = Custom` (prevents OpenCore from injecting `MacBookPro16,2` into Windows, which otherwise breaks **Acer NitroSense** with "This version not supported").
    - `Kernel -> Quirks -> SetApfsTrimTimeout = 0` (prevents 10-30 s APFS TRIM boot hangs).
    - `keepsyms=1` in `boot-args` (required for `SimpleHDA`).
-   - `Misc -> Boot -> LauncherOption = Full` (maintains OpenCore UEFI firmware registration).
+   - `Misc -> Boot -> LauncherOption = Full`, `HideAuxiliary = true`, and `Misc -> Debug -> Target = 0`.
 9. **Kexts to Never Add on Ryzen 7535HS + Tahoe:**
    - Do NOT add `CPUFriend` (Intel-only), `AMDRyzenCPUPowerManagement` / `SMCAMDProcessor` (panic-prone on modern Ryzen + Sequoia/Tahoe, no idle battery gain), or `GenericUSBXHCI` (obsolete/panics).
 10. **Never Edit or Delete EFI Partitions Blindly:**
@@ -193,4 +194,5 @@ ifconfig awdl0 2>&1
 - **Display blanking on sleep**: `Radeonized v0.1.1` (`RBAMDFramebuffer.cpp` `setAttributeForConnection()`) acknowledges `kConnectionPower` without cutting panel power. Wait for an upstream Radeonized update rather than blind register writes.
 - **S0ix / Lid deep sleep**: This laptop uses AMD Modern Standby (S0ix), which macOS x86_64 does not support natively; `AppleClamshellCausesSleep` and `HID Activity` wakes are downstream of S0ix + framebuffer power-state limitations.
 - **HDMI / USB-C DP external displays**: HDMI is wired to the NVIDIA RTX 2050 (powered off by default via `SSDT-dGPU-Off.aml` for battery life; testing experimental NVIDIA Metal / HDMI via `nullmoth/nvidia-macos-driver` requires disabling `SSDT-dGPU-Off.aml`); USB-C DP PHY bring-up is not yet supported in Radeonized `v0.1.1`.
+- **Locked 512 MB UMA VRAM (ANV15-41 BIOS V1.52)**: Acer's InsydeH2O `V1.52` firmware reverts custom `AMD CBS` `UMA_SPECIFIED` / `2G` settings on save. Do not advise `Smokeless_UMAF` or `SREP` for VRAM changes on `V1.52`.
 - **AirDrop / Continuity over Bluetooth**: Disabled in `THIRD_PARTY_DONGLE` Bluetooth mode. Re-enabling Continuity would require a working `AirportMtkBt` + `bluetoothd` internal-controller fix on Tahoe (currently blocked by the `bluetoothd` watchdog loop on `MacBookPro16,2`).

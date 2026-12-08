@@ -1666,7 +1666,7 @@
 			<key>CustomPciSerialDevice</key>
 			<false/>
 			<key>CustomSMBIOSGuid</key>
-			<false/>
+			<true/>
 			<key>DisableIoMapper</key>
 			<true/>
 			<key>DisableIoMapperMapping</key>
@@ -1727,7 +1727,7 @@
 			<key>HibernateSkipsPicker</key>
 			<false/>
 			<key>HideAuxiliary</key>
-			<false/>
+			<true/>
 			<key>InstanceIdentifier</key>
 			<string></string>
 			<key>LauncherOption</key>
@@ -1768,7 +1768,7 @@
 			<key>SysReport</key>
 			<false/>
 			<key>Target</key>
-			<integer>67</integer>
+			<integer>0</integer>
 		</dict>
 		<key>Entries</key>
 		<array/>
@@ -1828,7 +1828,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>npci=0x2000 alcid=11 -v debug=0x100 keepsyms=1 ps2kbdonly=1 xhcinudge=4 -mtknoawdl</string>
+				<string>npci=0x2000 alcid=11 -v debug=0x100 keepsyms=1 ps2kbdonly=1 -mtknoawdl xhcinudge=1</string>
 				<key>csr-active-config</key>
 				<data>
 				ZwoAAA==
@@ -1907,7 +1907,7 @@
 		<key>UpdateSMBIOS</key>
 		<true/>
 		<key>UpdateSMBIOSMode</key>
-		<string>Create</string>
+		<string>Custom</string>
 		<key>UseRawUuidEncoding</key>
 		<false/>
 	</dict>
