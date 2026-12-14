@@ -14,8 +14,8 @@ This file is an optional, machine-friendly technical specification and troublesh
 | **dGPU Audio** | NVIDIA HDA (`PCI\VEN_10DE&DEV_2291`) | `\_SB.PCI0.GPP0.NHDA` (`PCI(0101)#PCI(0001)`) | Powered off with `GPP0` via `PG00._OFF ()` |
 | **Audio** | Realtek ALC245 | HDEF / AZAL | `SimpleHDA 1.0.3` (`alcid=11`, requires `keepsyms=1`) |
 | **Ethernet** | Realtek RTL8111 GbE | `GPP5.RTL8` | `RealtekRTL8111 3.0.0` |
-| **Wi-Fi** | MediaTek MT7921 (`PCI\VEN_14C3&DEV_7961`) | PCIe (`DisableIoMapper=true` required) | `AirportMtkWlan 2.4.3` (Tahoe build, `-mtknoawdl`) |
-| **Bluetooth** | MediaTek MT7921 (`USB\VID_13D3&PID_3606`, `MI_00`) | `\_SB.PCI0.GP17.XHC1` -> Port `PRT3` (`HS03`, Type `255`) | `BlueToolFixup 2.7.2` + `flxxxxddd/SimpleMtkBtFw 1.1.0` + `SimpleMtkBtPatcher 1.1.0` + third-party dongle NVRAM keys |
+| **Wi-Fi** | MediaTek MT7921 (`PCI\VEN_14C3&DEV_7961`) | PCIe (`DisableIoMapper=true` required) | `AirportMtkWlan 2.4.4` (Tahoe build, Strategy B `awdl0` / AirDrop active) |
+| **Bluetooth** | MediaTek MT7921 (`USB\VID_13D3&PID_3606`, `MI_00`) | `\_SB.PCI0.GP17.XHC1` -> Port `PRT3` (`HS03`, Type `255`) | `AirportMtkBtFw 2.4.4` + `AirportMtkBtPatcher 2.4.4` (`bt_pcie_srs=1 bt-transport-override=0`, native `SRS_7922` Continuity) |
 | **USB xHCI** | AMD Rembrandt single-MSI xHCI (`1022:161D`, `161E`, `15D6`, `15D7`) | `XHC1` (`161E`), `XHC2`, `XHC4` | `USBToolBox 1.2.0` + `UTBMap 1.1` + `XhciNudge 1.0.0` (`xhcinudge=1`) |
 | **Keyboard** | Internal PS/2 Keyboard (`10251758`) | PS/2 | `VoodooPS2Controller 2.3.7` (`VoodooPS2Keyboard` only, `Info.plist` patched for `10251758`, `ps2kbdonly=1`) |
 | **Touchpad** | PixArt I2C Touchpad (`PIXA3848`) | `AMDI0010` I2C | `VoodooI2C 2.9.1` (`VoodooGPIO`, `VoodooI2CServices`, `VoodooInput`) + `VoodooI2CHID 1.0` |
@@ -42,11 +42,11 @@ If an AI assistant edits this EFI or troubleshoots this laptop, **follow every r
    - Load `XhciNudge.kext` before Bluetooth kexts. Use `xhcinudge=4` (250 Hz, balanced battery/latency) or `xhcinudge=1` (1000 Hz gaming mice).
 6. **Avoid Duplicate `VoodooInput.kext`:**
    - Keep `VoodooPS2Controller.kext/Contents/PlugIns/VoodooInput.kext`, `VoodooPS2Mouse.kext`, and `VoodooPS2Trackpad.kext` disabled (`false`). Only `VoodooI2C`'s bundled `VoodooInput.kext` should be enabled (`true`).
-7. **MediaTek MT7921 (`13D3:3606`) Bluetooth Architecture:**
-   - Do not mix `AirportMtkBt*` and `SimpleMtkBt*` kexts.
-   - Upstream `laobamac/SimpleMtkBtFw 1.0.0` renames the device to `Bluetooth USB Host Controller`, causing macOS `BlueTool` to assume Broadcom `BCM_4350C2` and fail with `result 3` / EP0 `pipe stalled`.
-   - `AirportMtkBt 2.4.3` on `MacBookPro16,2` without internal controller NVRAM info triggers `bluetoothd` `[HasInternalControllerAddr] Internal controller info missing` and a 30-second stack-mutex watchdog `SIGABRT` loop.
-   - The verified working path is `BlueToolFixup 2.7.2` + `flxxxxddd/SimpleMtkBtFw 1.1.0` + `SimpleMtkBtPatcher 1.1.0` + NVRAM `bluetoothInternalControllerInfo` (14 zero bytes) and `bluetoothExternalDongleFailed` (`00`) in both `NVRAM -> Add` and `NVRAM -> Delete` under `7C436110-AB2A-4BBB-A880-FE41995C9F82`.
+7. **MediaTek MT7921 (`13D3:3606`) Bluetooth, AirDrop, and Continuity Architecture:**
+   - Do not mix `AirportMtkBt*` with `BlueToolFixup` or `SimpleMtkBt*` kexts, and never load `SimpleMtkWlan.kext` alongside `AirportMtkWlan.kext`.
+   - **`AirportMtkWlan v2.4.4` Full Suite (`AirportMtkWlan.kext` + `AirportMtkBtFw.kext` + `AirportMtkBtPatcher.kext`)** maps `13D3:3606` to Apple's native `SRS_7922` Continuity mode, fixes Tahoe `bluetoothd` (`#53`) and USB device-request panics (`#56`), and enables Strategy B multi-channel `awdl0` / AirDrop (`#54`).
+   - Required boot-args: `bt_pcie_srs=1 bt-transport-override=0` (and remove `-mtknoawdl`). Remove `bluetoothExternalDongleFailed` and `bluetoothInternalControllerInfo` from `NVRAM -> Add` while keeping both in `NVRAM -> Delete` under `7C436110-AB2A-4BBB-A880-FE41995C9F82`.
+   - *(Legacy dongle-mode fallback if ever needed without AirDrop/Continuity: `BlueToolFixup 2.7.2` + `flxxxxddd/SimpleMtkBtFw 1.1.0` + `SimpleMtkBtPatcher 1.1.0` + `bluetoothInternalControllerInfo`/`bluetoothExternalDongleFailed` in `NVRAM -> Add`.)*
 8. **Required Flags and Quirks That Must Stay Enabled:**
    - `Kernel -> Quirks -> DisableIoMapper = true` (required for `AirportMtkWlan` physical DMA rings).
    - `Kernel -> Quirks -> CustomSMBIOSGuid = true` + `PlatformInfo -> UpdateSMBIOSMode = Custom` (prevents OpenCore from injecting `MacBookPro16,2` into Windows, which otherwise breaks **Acer NitroSense** with "This version not supported").
@@ -149,23 +149,22 @@ Keep this exact dependency order:
 12. `UTBMap.kext`
 13. `VoodooPS2Controller.kext` -> `VoodooPS2Keyboard.kext` (other PS2 plugins `Enabled = false`)
 14. `VoodooI2C.kext` plugins (`VoodooGPIO`, `VoodooI2CServices`, `VoodooInput`) -> `VoodooI2C.kext` -> `VoodooI2CHID.kext`
-15. `AirportMtkWlan.kext` (`MinKernel = 25.0.0`, `MaxKernel = 25.99.99`)
-16. `XhciNudge.kext`
-17. `NVMeFix.kext`
-18. `BlueToolFixup.kext` (`MinKernel = 21.0.0`)
-19. `SimpleMtkBtFw.kext`
-20. `SimpleMtkBtPatcher.kext`
+15. `AirportMtkWlan.kext` (`2.4.4`, `MinKernel = 25.0.0`, `MaxKernel = 25.99.99`)
+16. `XhciNudge.kext` (`1.0.0`, must load before `AirportMtkBt*`)
+17. `AirportMtkBtFw.kext` (`2.4.4`)
+18. `AirportMtkBtPatcher.kext` (`2.4.4`)
+19. `NVMeFix.kext` (`1.1.3`)
 
 ---
 
 ## 5. Diagnostic and Verification Commands (macOS Terminal)
 
 ```sh
-# Boot args and Bluetooth NVRAM keys
-nvram boot-args bluetoothInternalControllerInfo bluetoothExternalDongleFailed
+# Boot args and NVRAM keys
+nvram boot-args
 
 # Loaded kexts check
-kmutil showloaded --list-only | grep -i -E "Rembrandt|RBAMD|XhciNudge|AirportMtk|SimpleMtkBt|BlueTool|SimpleHDA|Brightness|NVMeFix|ECEnabler|Voodoo"
+kmutil showloaded --list-only | grep -i -E "Rembrandt|RBAMD|XhciNudge|AirportMtk|SimpleHDA|Brightness|NVMeFix|ECEnabler|Voodoo"
 
 # Graphics Metal 3 check
 system_profiler SPDisplaysDataType
@@ -173,18 +172,15 @@ system_profiler SPDisplaysDataType
 # RTX 2050 power-off check (should return no active 10de:25ad PEGP device)
 ioreg -l | grep -i -E "PEGP|NHDA|10de|25ad"
 
-# Bluetooth check (expect Chipset: THIRD_PARTY_DONGLE, real Address, State: On)
+# Bluetooth & AWDL check (expect active awdl0 and working Continuity/AirDrop)
 system_profiler SPBluetoothDataType
-ioreg -l -w0 | grep -A20 MtkBtLog
+ifconfig awdl0
 
 # Battery check
 pmset -g batt
 
-# CPU brand string check (expect AMD Ryzen 5 7535HS)
+# Confirm CPU brand string (expect AMD Ryzen 5 7535HS)
 sysctl -n machdep.cpu.brand_string
-
-# Confirm AWDL disabled (-mtknoawdl)
-ifconfig awdl0 2>&1
 ```
 
 ---
@@ -197,7 +193,7 @@ ifconfig awdl0 2>&1
 - **Locked 512 MB UMA VRAM (ANV15-41 BIOS V1.52)**: Acer's InsydeH2O `V1.52` firmware reverts custom `AMD CBS` `UMA_SPECIFIED` / `2G` settings on save. Do not advise `Smokeless_UMAF` or `SREP` for VRAM changes on `V1.52`.
 - **Low Power Mode UI indicator**: `pmset -g live` / `NSProcessInfo` confirms Low Power Mode (`1` on battery, `0` on AC) is active when configured, but the menu-bar battery icon stays white on AMD Hackintosh (no `X86PlatformPlugin` wattage savings verified).
 - **Built-in webcam (`ACER HD User Facing`)**: USB device is enumerated, but slow startup / freezing in Photo Booth remains unresolved.
-- **AirDrop / Continuity / iPhone Mirroring**: Disabled in `THIRD_PARTY_DONGLE` Bluetooth mode (`-mtknoawdl` disables `awdl0`); iPhone Mirroring also requires Apple Silicon or T2. Note: during a Bluetooth pairing attempt in NVIDIA mode, `bluetoothd` logged transient `SIGBUS` / APFS page-in errors before recovering and connecting a headset (`diskutil verifyVolume /` and SMART passed afterward; unresolved).
+- **iPhone Mirroring**: Unsupported on Hackintosh (requires Apple Silicon or T2 hardware). Wi-Fi 6, Bluetooth, AirDrop (`awdl0`), and Continuity work via `AirportMtkWlan v2.4.4` + `AirportMtkBt v2.4.4`. Note: during an earlier Bluetooth pairing attempt in NVIDIA mode, `bluetoothd` logged transient `SIGBUS` / APFS page-in errors before recovering and connecting a headset (`diskutil verifyVolume /` and SMART passed afterward; unresolved).
 
 ---
 

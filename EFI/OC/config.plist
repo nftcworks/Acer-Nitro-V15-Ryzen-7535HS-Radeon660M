@@ -528,7 +528,7 @@
 				<key>BundlePath</key>
 				<string>AirportMtkWlan.kext</string>
 				<key>Comment</key>
-				<string>MediaTek MT7921 Native Wi-Fi 6 + AWDL Driver (Tahoe v2.4.3)</string>
+				<string>AirportMtkWlan 2.4.4 (Tahoe Wi-Fi 6 + Strategy B AWDL/AirDrop)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -562,6 +562,42 @@
 				<key>Arch</key>
 				<string>x86_64</string>
 				<key>BundlePath</key>
+				<string>AirportMtkBtFw.kext</string>
+				<key>Comment</key>
+				<string>AirportMtkBtFw 2.4.4 (Unified MediaTek MT7921 BT firmware uploader)</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/AirportMtkBtFw</string>
+				<key>MaxKernel</key>
+				<string></string>
+				<key>MinKernel</key>
+				<string></string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
+				<string>x86_64</string>
+				<key>BundlePath</key>
+				<string>AirportMtkBtPatcher.kext</string>
+				<key>Comment</key>
+				<string>AirportMtkBtPatcher 2.4.4 (Native SRS_7922 Continuity + Tahoe BT patcher)</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/AirportMtkBtPatcher</string>
+				<key>MaxKernel</key>
+				<string></string>
+				<key>MinKernel</key>
+				<string></string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
+				<string>x86_64</string>
+				<key>BundlePath</key>
 				<string>NVMeFix.kext</string>
 				<key>Comment</key>
 				<string>NVMeFix 1.1.3 (APST NVMe power management)</string>
@@ -569,60 +605,6 @@
 				<true/>
 				<key>ExecutablePath</key>
 				<string>Contents/MacOS/NVMeFix</string>
-				<key>MaxKernel</key>
-				<string></string>
-				<key>MinKernel</key>
-				<string></string>
-				<key>PlistPath</key>
-				<string>Contents/Info.plist</string>
-			</dict>
-			<dict>
-				<key>Arch</key>
-				<string>x86_64</string>
-				<key>BundlePath</key>
-				<string>BlueToolFixup.kext</string>
-				<key>Comment</key>
-				<string>BlueToolFixup 2.7.2 (third-party USB Bluetooth)</string>
-				<key>Enabled</key>
-				<true/>
-				<key>ExecutablePath</key>
-				<string>Contents/MacOS/BlueToolFixup</string>
-				<key>MaxKernel</key>
-				<string></string>
-				<key>MinKernel</key>
-				<string>21.0.0</string>
-				<key>PlistPath</key>
-				<string>Contents/Info.plist</string>
-			</dict>
-			<dict>
-				<key>Arch</key>
-				<string>x86_64</string>
-				<key>BundlePath</key>
-				<string>SimpleMtkBtFw.kext</string>
-				<key>Comment</key>
-				<string>flxxxxddd SimpleMtkBtFw 1.1.0 (MT7921 13D3:3606)</string>
-				<key>Enabled</key>
-				<true/>
-				<key>ExecutablePath</key>
-				<string>Contents/MacOS/SimpleMtkBtFw</string>
-				<key>MaxKernel</key>
-				<string></string>
-				<key>MinKernel</key>
-				<string></string>
-				<key>PlistPath</key>
-				<string>Contents/Info.plist</string>
-			</dict>
-			<dict>
-				<key>Arch</key>
-				<string>x86_64</string>
-				<key>BundlePath</key>
-				<string>SimpleMtkBtPatcher.kext</string>
-				<key>Comment</key>
-				<string>flxxxxddd SimpleMtkBtPatcher 1.1.0 (AirPods audio / HCI fixes)</string>
-				<key>Enabled</key>
-				<true/>
-				<key>ExecutablePath</key>
-				<string>Contents/MacOS/SimpleMtkBtPatcher</string>
 				<key>MaxKernel</key>
 				<string></string>
 				<key>MinKernel</key>
@@ -1819,16 +1801,8 @@
 		<dict>
 			<key>7C436110-AB2A-4BBB-A880-FE41995C9F82</key>
 			<dict>
-				<key>bluetoothExternalDongleFailed</key>
-				<data>
-				AA==
-				</data>
-				<key>bluetoothInternalControllerInfo</key>
-				<data>
-				AAAAAAAAAAAAAAAAAAA=
-				</data>
 				<key>boot-args</key>
-				<string>npci=0x2000 alcid=11 -v debug=0x100 keepsyms=1 ps2kbdonly=1 -mtknoawdl xhcinudge=1</string>
+				<string>npci=0x2000 alcid=11 -v debug=0x100 keepsyms=1 ps2kbdonly=1 xhcinudge=1 bt_pcie_srs=1 bt-transport-override=0</string>
 				<key>csr-active-config</key>
 				<data>
 				ZwoAAA==

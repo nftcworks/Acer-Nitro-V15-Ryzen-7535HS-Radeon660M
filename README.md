@@ -4,7 +4,7 @@
 ![OpenCore](https://img.shields.io/badge/OpenCore-1.0.8-7C5CFF?style=flat-square)
 ![iGPU](https://img.shields.io/badge/Radeon%20660M-Metal%203%20(Daily)-16A34A?style=flat-square)
 ![dGPU](https://img.shields.io/badge/RTX%202050-Metal%204%20(Experimental)-2563EB?style=flat-square)
-![Wireless](https://img.shields.io/badge/MT7921-Wi--Fi%206%20%2B%20Bluetooth-0D9488?style=flat-square)
+![Wireless](https://img.shields.io/badge/MT7921-Wi--Fi%206%20%2B%20BT%20%2B%20AirDrop%20%2B%20Continuity-0D9488?style=flat-square)
 
 > [!IMPORTANT]
 > **Recommended daily driver: AMD Radeon 660M (`Radeonized v0.1.1`)** — full **Metal 3** hardware acceleration, **144 Hz / 60 Hz**, working brightness slider, and cooler/quieter laptop thermals (RTX 2050 powered off via `SSDT-dGPU-Off.aml`).
@@ -25,7 +25,7 @@ OpenCore 1.0.8 EFI for the **Acer Nitro V 15 (`ANV15-41-R2M0`)** running **macOS
 | **iGPU (Default)** | AMD Radeon 660M (`1002:1681`, 512 MB UMA) | **Metal 3**, 144 Hz / 60 Hz, brightness slider via [Radeonized `v0.1.1`](https://github.com/FranciumOS-org/Radeonized) (Fn keys unverified) |
 | **dGPU** | NVIDIA RTX 2050 (`10DE:25AD`, 4 GB) | Powered off by default via `SSDT-dGPU-Off.aml` (optional experimental Metal 4 via NullMoth + PrimeBridge) |
 | **Audio** | Realtek ALC245 | Working internal speakers (`SimpleHDA 1.0.3`, `alcid=11`) |
-| **Wi-Fi / BT** | MediaTek MT7921 (`14C3:7961` / `13D3:3606`) | Wi-Fi 6 (`AirportMtkWlan 2.4.3`); BT audio & pairing (`SimpleMtkBtFw 1.1.0` + `XhciNudge 1.0.0`) |
+| **Wi-Fi / BT** | MediaTek MT7921 (`14C3:7961` / `13D3:3606`) | Wi-Fi 6, Bluetooth, AirDrop (`awdl0`), and Continuity (`AirportMtkWlan 2.4.4` + `AirportMtkBt 2.4.4` + `XhciNudge 1.0.0`) |
 | **Ethernet** | Realtek RTL8111 GbE | Working (`RealtekRTL8111 3.0.0`) |
 | **Input** | PS/2 Keyboard (`10251758`) + PixArt Touchpad (`PIXA3848`) | Working (`VoodooPS2Controller 2.3.7` kbd-only + `VoodooI2C 2.9.1` / `VoodooI2CHID 1.0`) |
 | **USB / Storage** | AMD Rembrandt xHCI + Dual NVMe SSDs | Working (`USBToolBox` + `UTBMap` + `XhciNudge 1.0.0` + `NVMeFix 1.1.3`) |
@@ -37,16 +37,16 @@ OpenCore 1.0.8 EFI for the **Acer Nitro V 15 (`ANV15-41-R2M0`)** running **macOS
 
 **Working (Daily AMD 660M EFI):**
 - Full **Metal 3** hardware acceleration on Radeon 660M (`1920x1080` @ `144 Hz` / `60 Hz`) + brightness slider
-- Native **Wi-Fi 6**, **Bluetooth** pairing/audio (passkeys, A2DP/HFP, AirPods), and smooth USB input (`XhciNudge`)
+- Native **Wi-Fi 6**, **Bluetooth**, **bidirectional AirDrop (`awdl0` Strategy B)**, **Apple Continuity**, and smooth USB input (`AirportMtkWlan 2.4.4` + `AirportMtkBt 2.4.4` + `XhciNudge 1.0.0`)
 - Realtek ALC245 internal speakers, RTL8111 Ethernet, PS/2 keyboard, multi-touch I2C trackpad, battery readout
 - RTX 2050 ACPI power-off (`SSDT-dGPU-Off.aml`) and dual-boot **Acer NitroSense** preservation (`CustomSMBIOSGuid = true`)
 
 **Known Limitations:**
 - **Sleep / Lid Close / Display Blanking:** Unresolved in both GPU modes (AMD S0ix is unsupported on macOS, and `RBAMDFramebuffer` does not cut eDP panel power on sleep). Shut down macOS when transporting.
-- **AirDrop / Continuity / iPhone Mirroring:** Disabled over Bluetooth (`THIRD_PARTY_DONGLE` mode + `-mtknoawdl` disables `awdl0`); iPhone Mirroring also requires Apple Silicon or T2 hardware.
+- **iPhone Mirroring:** Unsupported on Hackintosh (Apple requires Apple Silicon or T2 hardware).
 - **BIOS `V1.52` VRAM Lock:** Acer `V1.52` reverts custom AMD CBS UMA values on save, keeping the Radeon 660M carve-out at **512 MB** (do not force `UMAF`/`SREP`).
 - **Built-in Webcam:** `ACER HD User Facing` is detected, but slow camera startup / freezing in Photo Booth remains unresolved.
-- **Other Minor Limits:** No HDMI/USB-C DP output in AMD mode (HDMI is wired to the RTX 2050); WebGL MSAA (`antialias: true`) can render white on Radeonized; Bluetooth HFP mic is CVSD 8 kHz only.
+- **Other Minor Limits:** No HDMI/USB-C DP output in AMD mode (HDMI is wired to the RTX 2050); WebGL MSAA (`antialias: true`) can render white on Radeonized.
 
 ---
 
@@ -114,16 +114,16 @@ OpenCore 1.0.8 EFI for the **Acer Nitro V 15 (`ANV15-41-R2M0`)** running **macOS
 ### Key Kexts (`EFI/OC/Kexts`)
 - **Core / Graphics / Display:** `Lilu 1.7.2`, `RembrandtGPU 1.0.0`, `BrightnessKeys 1.0.3`, `RestrictEvents 1.1.6`
 - **Power / Battery / Storage:** `VirtualSMC 1.3.8`, `SMCBatteryManager 1.3.8`, `ECEnabler 1.0.6`, `AppleMCEReporterDisabler 1.2`, `NVMeFix 1.1.3`
-- **Audio / Network:** `SimpleHDA 1.0.3`, `RealtekRTL8111 3.0.0`, `AirportMtkWlan 2.4.3`
-- **USB / Bluetooth:** `USBToolBox 1.2.0`, `UTBMap 1.1` (BT `13D3:3606` on `XHC1 -> HS03` as `255`), `XhciNudge 1.0.0`, `BlueToolFixup 2.7.2`, `flxxxxddd/SimpleMtkBtFw 1.1.0`, `SimpleMtkBtPatcher 1.1.0`
+- **Audio / Network:** `SimpleHDA 1.0.3`, `RealtekRTL8111 3.0.0`, `AirportMtkWlan 2.4.4`
+- **USB / Bluetooth:** `USBToolBox 1.2.0`, `UTBMap 1.1` (BT `13D3:3606` on `XHC1 -> HS03` as `255`), `XhciNudge 1.0.0`, `AirportMtkBtFw 2.4.4`, `AirportMtkBtPatcher 2.4.4`
 - **Input:** `VoodooPS2Controller 2.3.7` (keyboard only, `10251758`-patched), `VoodooI2C 2.9.1` + `VoodooI2CHID 1.0` (`PIXA3848`)
 
 ### Boot Arguments & NVRAM
 ```text
-npci=0x2000 alcid=11 -v debug=0x100 keepsyms=1 ps2kbdonly=1 -mtknoawdl xhcinudge=1
+npci=0x2000 alcid=11 -v debug=0x100 keepsyms=1 ps2kbdonly=1 xhcinudge=1 bt_pcie_srs=1 bt-transport-override=0
 ```
 - **Never add `msgbuf=1048576` or `slide=0`** (both break boot on this Tahoe + AMD firmware).
-- `7C436110-AB2A-4BBB-A880-FE41995C9F82`: `csr-active-config = ZwoAAA==` (`0x0A67`), `bluetoothExternalDongleFailed = AA==`, `bluetoothInternalControllerInfo = AAAAAAAAAAAAAAAAAAA=` (also in `NVRAM -> Delete`).
+- `7C436110-AB2A-4BBB-A880-FE41995C9F82`: `csr-active-config = ZwoAAA==` (`0x0A67`). `AirportMtkBt 2.4.4` remaps `13D3:3606` to native `SRS_7922` Continuity (`bt_pcie_srs=1 bt-transport-override=0`), so `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` are removed from `NVRAM -> Add` (and kept in `NVRAM -> Delete`).
 - `4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102`: `revcpu = 1`, `revcpuname = AMD Ryzen 5 7535HS` (`ProcessorType = 1537`).
 - Quirks: `DisableIoMapper = true`, `CustomSMBIOSGuid = true`, `UpdateSMBIOSMode = Custom`, `SetApfsTrimTimeout = 0`, `LauncherOption = Full`, `HideAuxiliary = true`, `Target = 0`.
 
@@ -161,7 +161,7 @@ For complete ACPI/PCI maps, custom SSDT ASL sources, kext load order, pitfalls, 
 - [AMD-OSX](https://github.com/AMD-OSX/AMD_Vanilla) (AMD Vanilla kernel patches)
 - [FranciumOS-org / Radeonized](https://github.com/FranciumOS-org/Radeonized) (AMD Rembrandt Metal 3 iGPU & framebuffer drivers)
 - [NullMoth (`nullmoth/nvidia-macos-driver`)](https://github.com/nullmoth/nvidia-macos-driver) & [myvoow / PrimeBridge](https://github.com/myvoow/PrimeBridge) (Experimental RTX 2050 Metal 4 & muxless iGPU GOP bridge)
-- [Arxusion / AirportMtkWlan](https://github.com/Arxusion/AirportMtkWlan), [flxxxxddd / SimpleMtkBtFw](https://github.com/flxxxxddd/SimpleMtkBtFw), [laobamac / SimpleMtkBtFw](https://github.com/laobamac/SimpleMtkBtFw), [MonkaKokosowa / XhciNudge](https://github.com/MonkaKokosowa/XhciNudge)
+- [Arxusion / AirportMtkWlan](https://github.com/Arxusion/AirportMtkWlan) (Native Wi-Fi 6, `AirportMtkBt` Continuity, and Strategy B AirDrop), [MonkaKokosowa / XhciNudge](https://github.com/MonkaKokosowa/XhciNudge)
 - [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C), [USBToolBox](https://github.com/USBToolBox/kext), [1Revenger1 / ECEnabler](https://github.com/1Revenger1/ECEnabler), [Mieze / RTL8111_driver_for_OS_X](https://github.com/Mieze/RTL8111_driver_for_OS_X), [Dortania](https://dortania.github.io/OpenCore-Install-Guide/)
 
 ---
